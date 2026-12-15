@@ -1,0 +1,26 @@
+services:
+  proxy:
+    build:
+      context: ./proxy
+    image: deso-vault-proxy:latest
+    container_name: deso-vault-proxy
+    restart: unless-stopped
+    expose:
+      - "3000"
+
+  deso-vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: deso-vault:latest
+    container_name: deso-vault
+    restart: unless-stopped
+    depends_on:
+      - proxy
+    ports:
+      - "8090:80"
+    # Uncomment if you front this with Traefik/nginx-proxy on the Hetzner host
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.deso-vault.rule=Host(`vault.yourdomain.com`)"
+    #   - "traefik.http.routers.deso-vault.tls.certresolver=letsencrypt"
