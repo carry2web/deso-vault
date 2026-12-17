@@ -788,7 +788,7 @@ export default function App() {
               <button onClick={scan} disabled={scanning} style={{
                 padding: "8px 18px", borderRadius: 8, border: "none", cursor: "pointer",
                 background: "var(--teal)", color: "var(--ink)", fontWeight: 700,
-              }}>{scanning ? `Scanning… ${scanProgress} posts` : "Scan NFTs"}</button>
+              }}>{scanning ? "Scanning…" : "Scan NFTs"}</button>
 
               <select value={provider} onChange={(e) => setProvider(e.target.value)} style={{
                 marginLeft: "auto", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)",
@@ -800,6 +800,18 @@ export default function App() {
                 <option value="gcs">Google Cloud Storage</option>
               </select>
             </div>
+
+            {scanning && (
+              <div role="status" aria-live="polite" style={{
+                display: "flex", alignItems: "center", gap: 8, marginTop: -8, marginBottom: 20,
+                color: "var(--teal)", fontFamily: "'JetBrains Mono'", fontSize: 12,
+              }}>
+                <span>Scanning NFTs</span>
+                <span style={{ color: "var(--dim)" }}>
+                  {scanProgress > 0 ? `${scanProgress} posts loaded` : "Loading first page…"}
+                </span>
+              </div>
+            )}
 
             {provider !== "local" && (
               <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
