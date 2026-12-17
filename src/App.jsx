@@ -453,6 +453,7 @@ export default function App() {
   const [lookingUpUsername, setLookingUpUsername] = useState(false);
   const [tab, setTab] = useState("scan"); // "scan" | "stored"
   const [scanning, setScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
   const [posts, setPosts] = useState([]);
   const [error, setError] = useState("");
   const [provider, setProvider] = useState("local");
@@ -557,10 +558,14 @@ export default function App() {
   const scan = useCallback(async () => {
     if (!publicKey) return;
     setScanning(true);
+    setScanProgress(0);
     setError("");
     setPosts([]);
     try {
-      await scanUserPosts(publicKey, (partial) => setPosts([...partial]));
+      await scanUserPosts(publicKey, (partial) => {
+        setPosts([...partial]);
+        setScanProgress(partial.length);
+      });
     } catch (e) {
       setError(e.message || "Scan failed");
     } finally {
@@ -763,7 +768,7 @@ export default function App() {
               <button onClick={scan} disabled={scanning} style={{
                 padding: "8px 18px", borderRadius: 8, border: "none", cursor: "pointer",
                 background: "var(--teal)", color: "var(--ink)", fontWeight: 700,
-              }}>{scanning ? "Scanning…" : "Scan NFTs"}</button>
+              }}>{scanning ? `Scanning… ${scanProgress} posts` : "Scan NFTs"}</button>
 
               <select value={provider} onChange={(e) => setProvider(e.target.value)} style={{
                 marginLeft: "auto", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)",
