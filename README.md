@@ -16,9 +16,14 @@ The app is also deployed at https://carry2web.github.io/deso-vault/.
 ## Deploy to a shared host
 
 The frontend is static. Run `npm ci` and `npm run build`, then upload the
-contents of `dist/` to the host's document root. The optional Node proxy in
-`proxy/` is separate and needs a host route for `/proxy`; the frontend itself
-does not require a Node process after it has been built.
+contents of `dist/` to the host's document root. To use a separately hosted
+Node proxy, build with its origin, for example:
+
+```sh
+VITE_PROXY_URL=https://proxy.carry2web.com npm run build
+```
+
+The frontend itself does not require a Node process after it has been built.
 
 The proxy allows browser requests only from `deso-vault.carry2web.com` over
 HTTP or HTTPS. This origin check is not authentication for non-browser clients;

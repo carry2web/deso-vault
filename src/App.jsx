@@ -10,11 +10,11 @@ const AKAVE_ENDPOINT = "https://o3-rc3.akave.xyz";
 const AKAVE_BUCKET   = "deso-nft-backup";
 const PAGE_SIZE = 50;
 
-// Own same-origin proxy (see /proxy in nginx.conf + proxy/server.js) —
-// no external CORS-proxy service, no third-party in the request path.
+// Direct requests are tried first; the proxy can be same-origin or separately hosted.
+const PROXY_BASE_URL = (import.meta.env.VITE_PROXY_URL || "").replace(/\/+$/, "");
 const CORS_PROXIES = [
   (u) => u, // direct first — skips the proxy hop entirely when CORS is fine
-  (u) => `/proxy?url=${encodeURIComponent(u)}`,
+  (u) => `${PROXY_BASE_URL}/proxy?url=${encodeURIComponent(u)}`,
 ];
 
 const LOCAL_DOWNLOADS_KEY = "deso-vault-local-downloads";
