@@ -537,6 +537,17 @@ export default function App() {
     if (manualKey.trim()) setPublicKey(manualKey.trim());
   };
 
+  const changeUser = () => {
+    setPublicKey("");
+    setManualKey("");
+    setUsername("");
+    setPosts([]);
+    setScanProgress(0);
+    setError("");
+    setSelectedMedia(null);
+    setTab("scan");
+  };
+
   const lookupUsername = async () => {
     const requestedUsername = username.trim().replace(/^@/, "");
     if (!requestedUsername || lookingUpUsername) return;
@@ -727,6 +738,15 @@ export default function App() {
               {t === "scan" ? "🔍 Scan" : "🔍 Stored"}
             </button>
           ))}
+          {publicKey && (
+            <button onClick={changeUser} disabled={scanning} style={{
+              padding: "8px 16px", borderRadius: 8, cursor: scanning ? "not-allowed" : "pointer",
+              border: "1px solid var(--border)", background: "var(--panel)",
+              color: scanning ? "var(--muted)" : "var(--dim)", fontWeight: 700,
+            }}>
+              Change user
+            </button>
+          )}
         </div>
       </header>
 
