@@ -156,7 +156,7 @@ const GLOBAL_CSS = `
     --teal:#00e5c4;--teal2:#00b89d;--amber:#ffb340;--rose:#ff4d6d;--violet:#7c6af7;
     --radius:12px;
   }
-  html,body{height:100%;background:var(--ink);color:var(--text);font-family:'Syne',sans-serif;}
+  html,body{min-height:100vh;background:var(--ink);color:var(--text);font-family:'Syne',sans-serif;}
   ::-webkit-scrollbar{width:4px;height:4px;}
   ::-webkit-scrollbar-track{background:var(--deep);}
   ::-webkit-scrollbar-thumb{background:var(--muted);border-radius:2px;}
