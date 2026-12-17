@@ -837,7 +837,18 @@ export default function App() {
                   <button type="button" onClick={() => openNftDetails(item)} aria-label={`View NFT by @${item.username}`}
                     style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", cursor: "zoom-in" }}>
                     {isVideoMedia(item) ? (
-                      <video src={item.url} style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }} muted preload="metadata" />
+                      <video
+                        src={item.url}
+                        style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }}
+                        muted
+                        preload="metadata"
+                        onLoadedMetadata={(event) => {
+                          const video = event.currentTarget;
+                          if (Number.isFinite(video.duration) && video.duration > 0) {
+                            video.currentTime = Math.min(1, video.duration / 2);
+                          }
+                        }}
+                      />
                     ) : (
                       <img src={item.url} style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }} loading="lazy" alt={`NFT by @${item.username}`} />
                     )}
