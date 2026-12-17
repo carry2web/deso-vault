@@ -31,6 +31,15 @@ function formatDate(value) {
   return value && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Unavailable";
 }
 
+function getSafeHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeProfilePicture(value) {
   if (typeof value !== "string" || !value) return null;
   if (!value.startsWith("\\x")) return value;
@@ -568,6 +577,7 @@ export default function App() {
         timestamp: p.timestamp,
       }))
   );
+  const selectedMediaUrl = selectedMedia ? getSafeHttpUrl(selectedMedia.url) : null;
   const latestTransfer = getLatestOwnershipTransfer(nftTransfers);
 
   const openNftDetails = async (item) => {
@@ -844,6 +854,21 @@ export default function App() {
               <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 12, marginBottom: 14 }}>
                 <div style={{ color: "var(--teal)", fontWeight: 700, marginBottom: 6 }}>Creation date</div>
                 <div>{formatDate(selectedMedia.timestamp)}</div>
+              </div>
+              <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 12, marginBottom: 14 }}>
+                <div style={{ color: "var(--teal)", fontWeight: 700, marginBottom: 6 }}>Media URL</div>
+                {selectedMediaUrl ? (
+                  <a
+                    href={selectedMediaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "var(--bright)", overflowWrap: "anywhere" }}
+                  >
+                    {selectedMedia.url}
+                  </a>
+                ) : (
+                  <div style={{ color: "var(--dim)", overflowWrap: "anywhere" }}>{selectedMedia.url}</div>
+                )}
               </div>
               <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 10, padding: 12 }}>
                 <div style={{ color: "var(--teal)", fontWeight: 700, marginBottom: 8 }}>Most recent ownership transfer</div>
