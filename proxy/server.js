@@ -1,6 +1,6 @@
 // Minimal same-network CORS proxy.
 // GET /proxy?url=<encoded target> — fetches server-side (where CORS doesn't
-// apply) and streams the response back with permissive CORS headers.
+// apply) and streams the response back to the configured app origin.
 //
 // Kept dependency-free (Node's built-in http/https only) so the image stays
 // tiny and there is no npm supply-chain surface to worry about.
@@ -14,6 +14,12 @@ const ALLOWED_ORIGINS = new Set([
   "http://deso-vault.carry2web.com",
   "https://deso-vault.carry2web.com",
 ]);
+const ALLOWED_UPSTREAM_HOSTS = new Set(
+  (process.env.PROXY_ALLOWED_HOSTS || "")
+    .split(",")
+    .map((host) => host.trim().toLowerCase())
+    .filter(Boolean),
+);
 
 // This limits browser origins; it is not authentication for non-browser clients.
 function setCorsHeaders(req, res) {
@@ -27,13 +33,21 @@ function setCorsHeaders(req, res) {
   return true;
 }
 
-// The app only needs HTTPS upstream targets.
-function isAllowedTarget(url) {
+function getAllowedTarget(value, base) {
   try {
-    const u = new URL(url);
-    return u.protocol === "https:";
+    const url = new URL(value, base);
+    if (
+      url.protocol !== "https:"
+      || url.username
+      || url.password
+      || (url.port && url.port !== "443")
+      || !ALLOWED_UPSTREAM_HOSTS.has(url.hostname.toLowerCase())
+    ) {
+      return null;
+    }
+    return url;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -60,21 +74,36 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const target = reqUrl.searchParams.get("url");
-  if (!target || !isAllowedTarget(target)) {
-    res.writeHead(400).end("Missing or invalid ?url=");
+  const requestedTarget = reqUrl.searchParams.get("url");
+  if (!requestedTarget) {
+    res.writeHead(400).end("Missing ?url=");
+    return;
+  }
+
+  const target = getAllowedTarget(requestedTarget);
+  if (!target) {
+    res.writeHead(403).end("Upstream host is not allowed");
     return;
   }
 
   const upstream = https.get(target, { headers: { "User-Agent": "deso-vault-proxy/1.0" } }, (upRes) => {
     // Follow a single redirect hop (common for IPFS gateways / CDNs)
     if ([301, 302, 307, 308].includes(upRes.statusCode) && upRes.headers.location) {
-      https.get(upRes.headers.location, { headers: { "User-Agent": "deso-vault-proxy/1.0" } }, (redirRes) => {
+      const redirectTarget = getAllowedTarget(upRes.headers.location, target);
+      if (!redirectTarget) {
+        upRes.resume();
+        res.writeHead(502).end("Redirect host is not allowed");
+        return;
+      }
+
+      const redirectRequest = https.get(redirectTarget, { headers: { "User-Agent": "deso-vault-proxy/1.0" } }, (redirRes) => {
         res.writeHead(redirRes.statusCode, {
           "Content-Type": redirRes.headers["content-type"] || "application/octet-stream",
         });
         redirRes.pipe(res);
-      }).on("error", () => res.writeHead(502).end("Upstream fetch failed"));
+      });
+      redirectRequest.on("error", () => res.writeHead(502).end("Upstream fetch failed"));
+      redirectRequest.setTimeout(15000, () => redirectRequest.destroy());
       return;
     }
 
@@ -91,5 +120,9 @@ const server = http.createServer((req, res) => {
   // Guard against hanging connections
   upstream.setTimeout(15000, () => upstream.destroy());
 });
+
+if (ALLOWED_UPSTREAM_HOSTS.size === 0) {
+  console.warn("PROXY_ALLOWED_HOSTS is empty; all upstream requests will be rejected");
+}
 
 server.listen(PORT, () => console.log(`proxy listening on :${PORT}`));

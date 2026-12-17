@@ -5,6 +5,8 @@ services:
     image: deso-vault-proxy:latest
     container_name: deso-vault-proxy
     restart: unless-stopped
+    environment:
+      PROXY_ALLOWED_HOSTS: ${PROXY_ALLOWED_HOSTS:-o3-rc3.akave.xyz}
     expose:
       - "3000"
 

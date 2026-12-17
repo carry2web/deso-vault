@@ -27,7 +27,11 @@ The frontend itself does not require a Node process after it has been built.
 
 The proxy allows browser requests only from `deso-vault.carry2web.com` over
 HTTP or HTTPS. This origin check is not authentication for non-browser clients;
-restrict upstream hosts before exposing the proxy publicly.
+it also only fetches HTTPS URLs whose exact hostname is listed in the
+`PROXY_ALLOWED_HOSTS` environment variable. Provide comma-separated hostnames
+without schemes or wildcards (for example, `o3-rc3.akave.xyz`). Add the exact
+hosts used by NFT media to support their proxy fallback. Redirects are checked
+against the same allowlist.
 
 ## Backups
 
