@@ -10,9 +10,24 @@ const https = require("https");
 const { URL } = require("url");
 
 const PORT = process.env.PORT || 3000;
+const ALLOWED_ORIGINS = new Set([
+  "http://deso-vault.carry2web.com",
+  "https://deso-vault.carry2web.com",
+]);
 
-// Only proxy to https targets — the app never needs http, and this avoids
-// being usable as an open relay to internal/plaintext services.
+// This limits browser origins; it is not authentication for non-browser clients.
+function setCorsHeaders(req, res) {
+  const origin = req.headers.origin;
+  if (!ALLOWED_ORIGINS.has(origin)) return false;
+
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Vary", "Origin");
+  return true;
+}
+
+// The app only needs HTTPS upstream targets.
 function isAllowedTarget(url) {
   try {
     const u = new URL(url);
@@ -30,18 +45,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (!setCorsHeaders(req, res)) {
+    res.writeHead(403).end("Forbidden");
+    return;
+  }
+
   if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "*",
-    }).end();
+    res.writeHead(204).end();
+    return;
+  }
+
+  if (req.method !== "GET") {
+    res.writeHead(405).end("Method not allowed");
     return;
   }
 
   const target = reqUrl.searchParams.get("url");
   if (!target || !isAllowedTarget(target)) {
-    res.writeHead(400, { "Access-Control-Allow-Origin": "*" }).end("Missing or invalid ?url=");
+    res.writeHead(400).end("Missing or invalid ?url=");
     return;
   }
 
@@ -50,23 +71,21 @@ const server = http.createServer((req, res) => {
     if ([301, 302, 307, 308].includes(upRes.statusCode) && upRes.headers.location) {
       https.get(upRes.headers.location, { headers: { "User-Agent": "deso-vault-proxy/1.0" } }, (redirRes) => {
         res.writeHead(redirRes.statusCode, {
-          "Access-Control-Allow-Origin": "*",
           "Content-Type": redirRes.headers["content-type"] || "application/octet-stream",
         });
         redirRes.pipe(res);
-      }).on("error", () => res.writeHead(502, { "Access-Control-Allow-Origin": "*" }).end("Upstream fetch failed"));
+      }).on("error", () => res.writeHead(502).end("Upstream fetch failed"));
       return;
     }
 
     res.writeHead(upRes.statusCode, {
-      "Access-Control-Allow-Origin": "*",
       "Content-Type": upRes.headers["content-type"] || "application/octet-stream",
     });
     upRes.pipe(res);
   });
 
   upstream.on("error", () => {
-    res.writeHead(502, { "Access-Control-Allow-Origin": "*" }).end("Upstream fetch failed");
+    res.writeHead(502).end("Upstream fetch failed");
   });
 
   // Guard against hanging connections
