@@ -40,6 +40,10 @@ function getSafeHttpUrl(value) {
   }
 }
 
+function isVideoMedia(item) {
+  return item.mediaType === "video" || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(item.url);
+}
+
 function normalizeProfilePicture(value) {
   if (typeof value !== "string" || !value) return null;
   if (!value.startsWith("\\x")) return value;
@@ -564,19 +568,20 @@ export default function App() {
     }
   }, [publicKey]);
 
-  const mediaItems = posts.flatMap((p) =>
-    [...(p.imageUrls || []), ...(p.videoUrls || [])]
-      .filter(Boolean)
-      .map((url) => ({
-        url,
-        postHash: p.postHash,
-        username: p.poster?.username || "unknown",
-        creatorUsername: p.poster?.username,
-        creatorPublicKey: p.poster?.publicKey,
-        creatorProfilePic: normalizeProfilePicture(p.poster?.profilePic),
-        timestamp: p.timestamp,
-      }))
-  );
+  const mediaItems = posts.flatMap((p) => {
+    const metadata = {
+      postHash: p.postHash,
+      username: p.poster?.username || "unknown",
+      creatorUsername: p.poster?.username,
+      creatorPublicKey: p.poster?.publicKey,
+      creatorProfilePic: normalizeProfilePicture(p.poster?.profilePic),
+      timestamp: p.timestamp,
+    };
+    return [
+      ...(p.imageUrls || []).filter(Boolean).map((url) => ({ ...metadata, url, mediaType: "image" })),
+      ...(p.videoUrls || []).filter(Boolean).map((url) => ({ ...metadata, url, mediaType: "video" })),
+    ];
+  });
   const selectedMediaUrl = selectedMedia ? getSafeHttpUrl(selectedMedia.url) : null;
   const latestTransfer = getLatestOwnershipTransfer(nftTransfers);
 
@@ -794,8 +799,8 @@ export default function App() {
                 <div key={i} style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, overflow: "hidden", position: "relative" }}>
                   <button type="button" onClick={() => openNftDetails(item)} aria-label={`View NFT by @${item.username}`}
                     style={{ display: "block", width: "100%", padding: 0, border: 0, background: "transparent", cursor: "zoom-in" }}>
-                    {item.url.match(/\.(mp4|webm|mov)(\?|$)/i) ? (
-                      <video src={item.url} style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }} muted />
+                    {isVideoMedia(item) ? (
+                      <video src={item.url} style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }} muted preload="metadata" />
                     ) : (
                       <img src={item.url} style={{ display: "block", width: "100%", height: 140, objectFit: "cover" }} loading="lazy" alt={`NFT by @${item.username}`} />
                     )}
@@ -837,7 +842,7 @@ export default function App() {
                 border: "1px solid var(--border)", borderRadius: 18, background: "var(--panel)",
                 color: "var(--bright)", fontSize: 20, cursor: "pointer",
               }}>×</button>
-              {selectedMedia.url.match(/\.(mp4|webm|mov)(\?|$)/i) ? (
+              {isVideoMedia(selectedMedia) ? (
                 <video src={selectedMedia.url} controls autoPlay style={{ maxWidth: "100%", maxHeight: "78vh" }} />
               ) : (
                 <img src={selectedMedia.url} alt={`NFT by @${selectedMedia.username || "unknown"}`} style={{ maxWidth: "100%", maxHeight: "78vh", objectFit: "contain" }} />
